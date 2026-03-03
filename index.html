@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TP Web API : Commande Arduino par navigateur</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f9ff;
+            margin: 0;
+            padding: 20px;
+            color: #1d3557;
+        }
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 30px;
+        }
+        h1, h2, h3 {
+            color: #1d3557;
+        }
+        h1 {
+            border-bottom: 3px solid #e63946;
+            padding-bottom: 10px;
+        }
+        .code-block {
+            background: #1e1e2f;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 10px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 20px 0;
+            border-left: 5px solid #e63946;
+            /* Désactivation de la sélection pour empêcher la copie facile */
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        /* Petit message d'avertissement pour les blocs de code */
+        .code-block::before {
+            content: "⚠️ Sélection et copie désactivées (code protégé)";
+            display: block;
+            background: #333;
+            color: #ffc107;
+            font-size: 12px;
+            padding: 5px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .note {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .warning {
+            background: #f8d7da;
+            border-left: 5px solid #dc3545;
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        button {
+            background: #e63946;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 5px 0;
+        }
+        button:hover {
+            background: #c82333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #457b9d;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #457b9d;
+            color: white;
+        }
+        .question {
+            background: #d0e6f5;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 15px 0;
+            /* Désactivation de la sélection pour les questions */
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        /* Optionnel : message pour indiquer que la copie est désactivée */
+        .question::after {
+            content: "🔒 Sélection désactivée";
+            display: block;
+            font-size: 11px;
+            color: #1d3557;
+            opacity: 0.7;
+            margin-top: 8px;
+            font-style: italic;
+            text-align: right;
+        }
+        .corrections {
+            background: #e6f7d4;
+            border-left: 5px solid #28a745;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+            display: none; /* caché par défaut */
+        }
+        .corrections h3 {
+            color: #155724;
+            margin-top: 0;
+        }
+        .password-section {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>TP : Découverte des Web APIs – Contrôle d’un Arduino depuis une page web</h1>
+    <p><strong>Objectif :</strong> Comprendre le principe d’une Web API à travers l’exemple de la <strong>Web Serial API</strong> qui permet à une page web de communiquer avec un périphérique série (Arduino) connecté en USB.</p>
+
+    <div class="note">
+        <strong>🔧 Matériel nécessaire :</strong>
+        <ul>
+            <li>Une carte Arduino (Uno, Nano, etc.)</li>
+            <li>Une LED (avec résistance) branchée sur la broche 8</li>
+            <li>Un servomoteur branché sur la broche 7</li>
+            <li>Un câble USB pour relier l’Arduino à l’ordinateur</li>
+            <li>Un navigateur compatible Web Serial (Chrome, Edge, Opera) – <strong>Attention :</strong> nécessite une connexion en <code>localhost</code> ou en HTTPS.</li>
+        </ul>
+    </div>
+
+    <h2>📁 Fichiers fournis</h2>
+    <p>Deux fichiers sont à votre disposition :</p>
+    <ul>
+        <li><strong>ledControl_servo_WebAPI.ino</strong> – Programme Arduino à téléverser sur la carte.</li>
+        <li><strong>controle_led_servo_usb.html</strong> – Page web de contrôle (interface utilisateur + code JavaScript utilisant l’API Web Serial).</li>
+    </ul>
+    <p>Nous allons analyser ces fichiers pour comprendre comment ils interagissent.</p>
+
+    <h2>🔍 Analyse du code Arduino</h2>
+    <p>Le sketch Arduino écoute les commandes texte envoyées sur le port série (USB) et agit sur la LED et le servomoteur.</p>
+    <!-- Code Arduino avec copie désactivée -->
+    <div class="code-block">
+        <pre>
+#include &lt;Servo.h&gt;
+
+int ledPin = 8;
+int servoPin = 7;
+Servo monServo;
+
+void setup() {
+    pinMode(ledPin, OUTPUT);
+    monServo.attach(servoPin);
+    monServo.write(90);   // position initiale
+    Serial.begin(9600);   // communication série à 9600 bauds
+}
+
+void loop() {
+    if (Serial.available()) {
+        String cmd = Serial.readStringUntil('\n');
+        cmd.trim();
+
+        if (cmd == "LED_ON") digitalWrite(ledPin, HIGH);
+        if (cmd == "LED_OFF") digitalWrite(ledPin, LOW);
+        if (cmd.startsWith("SERVO_")) {
+            int angle = cmd.substring(6).toInt();
+            angle = constrain(angle, 0, 180);
+            monServo.write(angle);
+        }
+    }
+}
+        </pre>
+    </div>
+    <p><strong>Explication :</strong></p>
+    <ul>
+        <li>La carte attend une ligne de texte terminée par <code>\n</code>.</li>
+        <li>Les commandes possibles : <code>LED_ON</code>, <code>LED_OFF</code>, et <code>SERVO_&lt;angle&gt;</code> (ex: <code>SERVO_45</code>).</li>
+        <li>La méthode <code>trim()</code> supprime les espaces ou retours chariot superflus.</li>
+        <li><code>constrain</code> garantit que l’angle reste entre 0 et 180°.</li>
+    </ul>
+
+    <h2>🌐 Analyse de la page web (HTML/JavaScript)</h2>
+    <p>La page web propose une interface utilisateur et utilise l’API <strong>Web Serial</strong> pour dialoguer avec l’Arduino.</p>
+    <!-- Code HTML/JavaScript avec copie désactivée -->
+    <div class="code-block">
+        <pre>
+&lt;button onclick="connectSerial()"&gt;Connexion Arduino&lt;/button&gt;
+
+&lt;h2&gt;LED&lt;/h2&gt;
+&lt;button onclick="sendCommand('LED_ON')"&gt;LED ON&lt;/button&gt;
+&lt;button onclick="sendCommand('LED_OFF')"&gt;LED OFF&lt;/button&gt;
+
+&lt;h2&gt;Servo&lt;/h2&gt;
+&lt;input type="range" min="0" max="180" value="90" oninput="updateServo(this.value)"&gt;
+&lt;div class="angle"&gt;Angle : &lt;span id="angleValue"&gt;90&lt;/span&gt;°&lt;/div&gt;
+
+&lt;script&gt;
+let port, writer;
+
+async function connectSerial() {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 9600 });
+    writer = port.writable.getWriter();
+    alert("Arduino connecté !");
+}
+
+async function sendCommand(cmd) {
+    if (!writer) return;
+    const data = new TextEncoder().encode(cmd + "\n");
+    await writer.write(data);
+}
+
+function updateServo(val) {
+    document.getElementById("angleValue").innerText = val;
+    sendCommand("SERVO_" + val);
+}
+&lt;/script&gt;
+        </pre>
+    </div>
+    <p><strong>Points clés :</strong></p>
+    <ul>
+        <li><code>navigator.serial.requestPort()</code> ouvre une boîte de dialogue pour sélectionner le port série de l’Arduino.</li>
+        <li><code>port.open({ baudRate: 9600 })</code> initialise la communication au même débit que l’Arduino.</li>
+        <li>Un <code>writer</code> est créé à partir du flux de sortie (<code>writable</code>) pour envoyer des données.</li>
+        <li>Les commandes sont converties en bytes (avec <code>TextEncoder</code>) et terminées par <code>\n</code> pour correspondre à <code>readStringUntil('\n')</code> côté Arduino.</li>
+        <li>Le curseur envoie automatiquement la commande <code>SERVO_&lt;valeur&gt;</code> à chaque déplacement.</li>
+    </ul>
+
+    <h2>⚙️ Principe de la Web Serial API</h2>
+    <p>La <strong>Web Serial API</strong> est une Web API récente qui permet aux sites web de communiquer directement avec des ports série (USB, Bluetooth série, etc.) connectés à l’ordinateur. Elle suit un modèle asynchrone basé sur des promesses (<code>Promise</code>) et nécessite une interaction utilisateur (choix du port) pour des raisons de sécurité.</p>
+    <p><strong>Fonctionnement général :</strong></p>
+    <ol>
+        <li>L’utilisateur clique sur un bouton pour demander l’accès au port série (<code>requestPort()</code>).</li>
+        <li>Une fois le port sélectionné, on l’ouvre avec les paramètres de communication (baud rate, etc.).</li>
+        <li>On obtient un <code>WritableStream</code> pour envoyer des données, et éventuellement un <code>ReadableStream</code> pour en recevoir.</li>
+        <li>Les données sont écrites sous forme de bytes.</li>
+    </ol>
+    <p>Dans notre exemple, nous n’écoutons pas les réponses de l’Arduino (il n’en envoie pas), mais on pourrait facilement ajouter un lecteur pour afficher des messages de confirmation.</p>
+
+    <h2>🧪 Manipulations proposées</h2>
+    <ol>
+        <li><strong>Préparation :</strong> Téléversez le code Arduino sur votre carte et branchez la LED et le servomoteur.</li>
+        <li><strong>Connexion :</strong> Ouvrez la page HTML (depuis un serveur local ou directement en local, mais certains navigateurs imposent HTTPS). Cliquez sur "Connexion Arduino" et sélectionnez le port COM de l’Arduino.</li>
+        <li><strong>Test LED :</strong> Cliquez sur les boutons LED ON / LED OFF et vérifiez que la LED s’allume/s’éteint.</li>
+        <li><strong>Test Servo :</strong> Déplacez le curseur, l’angle affiché doit changer et le servomoteur doit tourner.</li>
+        <li><strong>Observation du trafic série (optionnel) :</strong> Ouvrez le moniteur série de l’IDE Arduino pour voir les commandes reçues (vous pouvez aussi modifier le code Arduino pour renvoyer un accusé).</li>
+    </ol>
+
+    <h2>❓ Questions / Exercices</h2>
+    <!-- Les questions sont protégées contre la copie -->
+    <div class="question">
+        <p><strong>1.</strong> Expliquez pourquoi il est nécessaire d’ajouter <code>"\n"</code> à la fin de chaque commande dans <code>sendCommand()</code>.</p>
+    </div>
+    <div class="question">
+        <p><strong>2.</strong> Que se passe-t-il si on change le débit (<code>baudRate</code>) dans le code HTML sans le modifier dans le code Arduino ?</p>
+    </div>
+    <div class="question">
+        <p><strong>3.</strong> Modifiez la page HTML pour ajouter un bouton "Lire l'angle" qui demande l’angle actuel du servo (pour cela il faudrait modifier le code Arduino pour qu’il renvoie l’angle sur demande). Écrivez les modifications nécessaires des deux côtés.</p>
+    </div>
+    <div class="question">
+        <p><strong>4.</strong> Dans le code Arduino, on utilise <code>cmd.trim()</code>. Pourquoi est-ce important ? Que pourrait-il se passer sans cette ligne ?</p>
+    </div>
+    <div class="question">
+        <p><strong>5.</strong> La Web Serial API est-elle disponible sur tous les navigateurs ? Quelles alternatives pourrait-on utiliser si on voulait une compatibilité plus large ?</p>
+    </div>
+    <div class="question">
+        <p><strong>6.</strong> Proposez une amélioration de l’interface pour afficher un message d’erreur si la connexion série échoue.</p>
+    </div>
+
+    <!-- Section mot de passe et corrections -->
+    <div class="password-section">
+        <button onclick="verifierMotDePasse()">🔐 Afficher les corrections (protégé)</button>
+    </div>
+
+    <div id="corrections" class="corrections">
+        <h3>📝 Corrigé des questions</h3>
+        <p><strong>1.</strong> L’ajout de <code>"\n"</code> (retour à la ligne) est nécessaire car le code Arduino utilise <code>Serial.readStringUntil('\n')</code>. Cela signifie qu’il lit les caractères jusqu’à rencontrer un caractère de nouvelle ligne. Sans ce caractère, l’Arduino attendrait indéfiniment que la commande se termine, et la LED ou le servo ne réagiraient pas (ou alors après un délai dû au timeout).</p>
+        <p><strong>2.</strong> Si les débits en bauds ne correspondent pas (par exemple 9600 côté Arduino et 115200 côté HTML), la communication sera inintelligible (données corrompues). L’Arduino risque de ne rien comprendre aux commandes, et les actions ne se produiront pas. Il est impératif que les deux débits soient identiques.</p>
+        <p><strong>3.</strong> <u>Côté Arduino</u> : il faudrait ajouter une commande comme <code>"GET_ANGLE"</code> et renvoyer la valeur de <code>monServo.read()</code> via <code>Serial.println()</code>.<br>
+        <u>Côté HTML</u> : il faudrait ajouter un bouton "Lire angle" qui envoie la commande <code>"GET_ANGLE\n"</code>, puis lire la réponse en utilisant un <code>ReadableStream</code> (par exemple avec <code>port.readable.getReader()</code>) et afficher l’angle reçu dans la page.</p>
+        <p><strong>4.</strong> <code>cmd.trim()</code> supprime les espaces blancs en début et fin de chaîne, y compris les éventuels caractères de retour chariot (<code>\r</code>) qui peuvent être ajoutés par certains terminaux. Sans cela, une commande <code>"LED_ON\r"</code> ne serait pas reconnue comme égale à <code>"LED_ON"</code>, et la LED ne s’allumerait pas. Cela rend la communication plus robuste.</p>
+        <p><strong>5.</strong> La Web Serial API n’est pas supportée par Firefox ni Safari (à ce jour). Elle fonctionne principalement sur Chrome, Edge et Opera. Pour une compatibilité plus large, on pourrait utiliser une extension native, un serveur intermédiaire (Node.js avec WebSocket), ou une application locale qui fait le pont entre le navigateur et le port série (par exemple via WebSocket ou HTTP).</p>
+        <p><strong>6.</strong> Pour gérer les erreurs de connexion, on peut entourer l’appel à <code>port.open()</code> d’un bloc <code>try...catch</code> et afficher un message d’erreur dans la page (par exemple dans une balise dédiée). On pourrait aussi désactiver les boutons de commande tant que la connexion n’est pas établie.</p>
+    </div>
+
+    <h2>📚 Pour aller plus loin</h2>
+    <ul>
+        <li>Documentation officielle de la <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API" target="_blank">Web Serial API sur MDN</a>.</li>
+        <li>Autres Web APIs intéressantes : Web Bluetooth, Web USB, Web MIDI.</li>
+        <li>Intégration de réception de données : lire les données envoyées par l’Arduino (par exemple un capteur) et les afficher en temps réel.</li>
+    </ul>
+
+    <div class="warning">
+        <strong>⚠️ Attention :</strong> L’API Web Serial nécessite un contexte sécurisé (HTTPS ou localhost). Si vous ouvrez la page en <code>file://</code>, elle peut ne pas fonctionner. Utilisez un serveur local (par exemple avec Live Server de VS Code).
+    </div>
+
+    <h2>✅ Conclusion</h2>
+    <p>Ce TP a illustré le principe d’une Web API (Web Serial) permettant à une page web d’interagir avec du matériel physique via une simple communication série. Vous avez vu comment une interface graphique peut envoyer des commandes textuelles à un microcontrôleur, ouvrant la voie à des applications riches (tableaux de bord, contrôle à distance, IoT local, etc.).</p>
+
+    <hr>
+    <!-- Footer avec nom du préparateur -->
+    <div class="footer">
+        <strong>TP préparé par Dr.A.BLORFAN - 2026</strong><br>
+        TP conçu pour l’apprentissage des Web APIs – Basé sur l’exemple Arduino + Web Serial.
+    </div>
+</div>
+
+<!-- Scripts de protection contre l'affichage du code source et la copie -->
+<script>
+    // Désactiver le clic droit
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        alert('Le clic droit est désactivé pour protéger le contenu.');
+    });
+
+    // Désactiver les raccourcis clavier courants pour afficher la source
+    document.addEventListener('keydown', function(e) {
+        // Empêcher Ctrl+U (afficher source)
+        if (e.ctrlKey && e.key === 'u') {
+            e.preventDefault();
+            alert('L\'affichage du code source est désactivé.');
+        }
+        // Empêcher Ctrl+Shift+I (outils de développement)
+        if (e.ctrlKey && e.shiftKey && e.key === 'I') {
+            e.preventDefault();
+            alert('Les outils de développement sont désactivés.');
+        }
+        // Empêcher F12
+        if (e.key === 'F12') {
+            e.preventDefault();
+            alert('La touche F12 est désactivée.');
+        }
+        // Empêcher Ctrl+Shift+J (console)
+        if (e.ctrlKey && e.shiftKey && e.key === 'J') {
+            e.preventDefault();
+            alert('La console est désactivée.');
+        }
+        // Empêcher Ctrl+Shift+C (inspecter)
+        if (e.ctrlKey && e.shiftKey && e.key === 'C') {
+            e.preventDefault();
+            alert('L\'inspection est désactivée.');
+        }
+    });
+
+    // Fonction de vérification du mot de passe avec encodage base64
+    function verifierMotDePasse() {
+        const motDePasse = prompt("Veuillez entrer le mot de passe pour afficher les corrections :");
+        // Le mot de passe est stocké en base64 (légère obfuscation)
+        const encodedPassword = "MjgxMTIyMDA0"; // correspond à "28112004" en base64
+        const decodedPassword = atob(encodedPassword);
+        if (motDePasse === decodedPassword) {
+            document.getElementById("corrections").style.display = "block";
+        } else {
+            alert("Mot de passe incorrect !");
+        }
+    }
+</script>
+
+</body>
+</html>
